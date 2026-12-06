@@ -30,3 +30,13 @@ Use an NVIDIA H100 or H200 with a CUDA 13-capable driver, Docker, and NVIDIA Con
 The setup checks the GPU, creates or reuses your wallet, and connects one worker to `stratum+tcp://pool.bitinference.ai:3333`. It stops when the pool verifies a share and prints the address lookup and payout history URLs. Use `--address` with an existing BIN address, especially on a rented GPU. Copy only the public address to that host.
 
 The public preview records verified work. Block submission and worker payouts are disabled during the preview. See the [mining guide](https://docs.bitinference.ai/mine-bin) and the [Pearl pool operator guide](merge-mining.md).
+
+## Mine through your own BIN node
+
+The native vLLM image gets jobs from a BIN node over local RPC. Load the prebuilt Linux x86-64 image with Docker and `zstd` installed.
+
+```bash
+./load-native-image.sh
+```
+
+The script downloads the [native miner release](https://github.com/Bitplanet-L1/bitinference-miner/releases/tag/native-ecaa70a.1), verifies each part, and runs the gateway help command on CPU. Follow the [node instructions](https://docs.bitinference.ai/run-a-node) and the [direct mining command](https://docs.bitinference.ai/mine-bin#mine-through-your-own-node) to run it on your GPU.
