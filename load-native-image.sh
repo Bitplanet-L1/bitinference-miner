@@ -4,6 +4,7 @@ umask 077
 
 revision=ecaa70a647a2757ca8ebdc9c6a47769b231be665
 image=ghcr.io/bitplanet-l1/bitinference-miner:native-ecaa70a
+image_id=sha256:acc45d1def201e89d3fe35db840044f1c1c026cfc464db3e183436ec02b29f3c
 release=https://github.com/Bitplanet-L1/bitinference-miner/releases/download/native-ecaa70a.1
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
@@ -12,12 +13,12 @@ for command in docker curl sha256sum zstd; do
 done
 docker info --format '{{.ServerVersion}}' >/dev/null
 
-image_revision() {
-  docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
+inspect_image() {
+  docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
 }
 
-expected="linux/amd64 $revision"
-if [[ $(image_revision 2>/dev/null || :) != "$expected" ]]; then
+expected="$image_id linux/amd64 $revision"
+if [[ $(inspect_image 2>/dev/null || :) != "$expected" ]]; then
   scratch=$(mktemp -d)
   trap 'rm -rf -- "$scratch"' EXIT
   cd "$scratch"
@@ -34,7 +35,7 @@ if [[ $(image_revision 2>/dev/null || :) != "$expected" ]]; then
     exit 1
   fi
   cat "${parts[@]}" | zstd --decompress --stdout | docker load
-  [[ $(image_revision) == "$expected" ]]
+  [[ $(inspect_image) == "$expected" ]]
 fi
 
 docker run --rm --network none --entrypoint bitinference-gateway "$image" --help
