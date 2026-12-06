@@ -1,0 +1,22 @@
+Bitinference is derived from Pearl (https://github.com/pearl-research-labs/pearl)
+by Pearl Research Labs, licensed ISC. Pearl is derived from btcd
+(The btcsuite developers, https://github.com/btcsuite/btcd), btcwallet
+(The btcsuite developers, https://github.com/btcsuite/btcwallet), neutrino
+(Lightning Labs, https://github.com/lightninglabs/neutrino), and Decred
+(The Decred developers, https://github.com/decred).
+
+This repository also vendors or depends on the following third-party
+projects:
+
+- Plonky2 (https://github.com/0xPolygonZero/plonky2) — MIT OR Apache-2.0,
+  The Plonky2 Authors, Pearl Research Labs.
+- CUTLASS (https://github.com/NVIDIA/cutlass) — BSD-3-Clause, NVIDIA
+  Corporation. Vendored under miner/bitinference-gemm/third_party/cutlass/.
+- XMSS external reference code — CC0-1.0. See xmss/external/.
+- neutrino (https://github.com/lightninglabs/neutrino) — MIT, Lightning
+  Labs. Vendored under spv/.
+
+No copyright notice from any upstream or vendored project has been removed.
+See LICENSE for the license terms that apply to this repository, and the
+LICENSE file in each sub-directory for the terms that apply to that
+component.

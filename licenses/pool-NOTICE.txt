@@ -1,0 +1,11 @@
+Bitinference Pool
+Copyright (c) 2026 Bitplanet Foundation
+
+This software is a fork of EasyPoolPearl/pearlpool
+(https://github.com/EasyPoolPearl/pearlpool), licensed MIT, a mining
+pool for Pearl by Pearl Research Labs.
+
+Bitinference itself is derived from Pearl
+(https://github.com/pearl-research-labs/pearl) by Pearl Research Labs,
+licensed ISC. Pearl is derived from btcd (The btcsuite developers) and
+Decred.
