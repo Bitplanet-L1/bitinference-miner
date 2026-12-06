@@ -17,3 +17,16 @@ Choose a wallet passphrase when prompted. The script checks the download and sho
 - [Download the Linux wallet and node](https://github.com/Bitplanet-L1/bitinference-miner/releases/tag/v1.5.7-kit.1)
 - [Read the mining instructions](https://docs.bitinference.ai/mine-bin)
 - [Look up BIN blocks and payments](https://explorer.bitinference.ai/)
+
+
+## Try the mainnet share preview
+
+Use an NVIDIA H100 or H200 with a CUDA 13-capable driver, Docker, and NVIDIA Container Toolkit. Run the following from the starter checkout.
+
+```bash
+./setup.sh --once
+```
+
+The setup checks the GPU, creates or reuses your wallet, and connects one worker to `stratum+tcp://pool.bitinference.ai:3333`. It stops when the pool verifies a share and prints the address lookup and payout history URLs. Use `--address` with an existing BIN address, especially on a rented GPU. Copy only the public address to that host.
+
+The public preview records verified work. Block submission and worker payouts are disabled during the preview. See the [mining guide](https://docs.bitinference.ai/mine-bin) and the [Pearl pool operator guide](merge-mining.md).
