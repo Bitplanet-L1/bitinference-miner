@@ -1,0 +1,29 @@
+name: Publish native miner to GHCR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest # hosted-ok: publishes the public GHCR package
+    timeout-minutes: 45
+    env:
+      IMAGE: ghcr.io/bitplanet-l1/bitinference-miner:native-ecaa70a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Make room for the CUDA image on the hosted runner
+        run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
+      - name: Load and verify the release image
+        run: ./load-native-image.sh
+      - name: Publish the checked image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
