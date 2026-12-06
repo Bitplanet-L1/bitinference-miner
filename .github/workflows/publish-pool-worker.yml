@@ -1,0 +1,37 @@
+name: Publish Pearl V3 pool worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest # hosted-ok: publishes the public GHCR package
+    timeout-minutes: 20
+    steps:
+      - name: Verify public worker bundle
+        run: |
+          mkdir worker
+          cd worker
+          curl -q -fsSL --retry 2 -O https://github.com/Bitplanet-L1/bitinference-miner/releases/download/v1.5.7-kit.1/pool-worker-runtime.tar.gz
+          echo 'f39e01e09d0135c0a0045274771007cbb8383f377625f7fee42684f0d32e1f5c  pool-worker-runtime.tar.gz' | sha256sum -c -
+          tar -xzf pool-worker-runtime.tar.gz
+          rm pool-worker-runtime.tar.gz
+          cat > Dockerfile <<'EOF'
+          FROM ghcr.io/pearl-research-labs/pearl/vllm-miner@sha256:5754fda7d4bd4a589ebf70cd63a21193646fe2692119574ea2829c6c8193b220
+          LABEL org.opencontainers.image.source="https://github.com/Bitplanet-L1/bitinference-miner"
+          WORKDIR /opt/pool-worker
+          COPY . .
+          ENV PYTHONPATH=/opt/pool-worker/py PYTHONUNBUFFERED=1
+          ENTRYPOINT ["/usr/local/venv/bin/python", "/opt/pool-worker/run_worker.py"]
+          EOF
+      - name: Build and publish worker
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/bitplanet-l1/bitinference-miner:pearl-v3-kit.1
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64 --push --tag "$IMAGE" worker
