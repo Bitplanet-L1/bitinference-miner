@@ -12,12 +12,20 @@ cd bitinference-miner
 ./setup.sh --wallet-only
 ```
 
-Choose a wallet passphrase when prompted. The script checks the download and shows your BIN receiving address and the paths where it saved your wallet and 12-word recovery phrase. The same command reuses your address on later runs. Back up the recovery phrase offline.
+In a terminal it asks you to choose a wallet passphrase. With no terminal (an agent or a script) it generates one and saves it next to the wallet, readable only by you. The script checks the download and shows your BIN receiving address and the paths where it saved your wallet and 12-word recovery phrase. The same command reuses your address on later runs. Back up the recovery phrase offline.
 
 - [Download the Linux wallet and node](https://github.com/Bitplanet-L1/bitinference-miner/releases/tag/v1.5.7-kit.1)
 - [Read the mining instructions](https://docs.bitinference.ai/mine-bin)
 - [Look up BIN blocks and payments](https://explorer.bitinference.ai/)
 
+
+## Check the pool from a machine without a GPU
+
+```bash
+./setup.sh --pool-check
+```
+
+This creates or reuses your wallet, logs in to `pool.bitinference.ai:3333` with your address and prints `POOL_REACHED` and `JOB_RECEIVED`. It needs only `curl`, `python3` and the other tools the wallet step lists. On a fresh Ubuntu 24.04, setup prints the one `apt-get` line you need if anything is missing.
 
 ## Try the mainnet share preview
 
@@ -29,7 +37,7 @@ Use an NVIDIA H100 or H200 with a CUDA 13-capable driver, Docker, and NVIDIA Con
 
 The setup checks the GPU, creates or reuses your wallet, and connects one worker to `stratum+tcp://pool.bitinference.ai:3333`. It stops when the pool verifies a share and prints the address lookup and payout history URLs. Use `--address` with an existing BIN address, especially on a rented GPU. Copy only the public address to that host.
 
-The public preview records verified work. Block submission and worker payouts are disabled during the preview. See the [mining guide](https://docs.bitinference.ai/mine-bin) and the [Pearl pool operator guide](merge-mining.md).
+The public preview records verified work. Block submission and worker payouts are disabled during the preview. See the [mining guide](https://docs.bitinference.ai/mine-bin) and the [Pearl pool operator guide](merge-mining.md). Pool operators can run the whole Pearl + BIN regtest flow on a CPU-only machine with `scripts/regtest-cpu/run.sh`.
 
 ## Mine through your own BIN node
 

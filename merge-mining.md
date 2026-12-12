@@ -7,6 +7,20 @@ proof meets both network targets, the pool submits the Pearl block to
 `bind`. The Pearl coinbase pays the pool's `--wallet` address. The BIN
 coinbase pays the BIN node's `--miningaddr` address.
 
+## Try it on regtest with one command (no GPU)
+
+On Ubuntu 24.04 x86-64, as root or with `sudo`, this builds Pearl at the pinned revision, starts a BIN and a Pearl regtest chain and the reference pool, mines one V4 job on the CPU with Pearl's own prover, and checks that the same proof paid a coinbase on both chains:
+
+```bash
+git clone https://github.com/Bitplanet-L1/bitinference-miner.git
+cd bitinference-miner
+scripts/regtest-cpu/run.sh
+```
+
+It takes about 10 minutes, nearly all of it compiling Pearl. It generates its own wallet passphrases and keeps them with the run files in `~/bin-regtest/run` (mode 0600). It ends with both payout amounts, both block hashes and a check that the two blocks carry the same proof. Nothing leaves the machine except the downloads: the BIN release and reference pool are checked against published SHA-256 sums, Pearl is fetched at its pinned commit, and Go and Rust come from their official sites.
+
+The sections below explain each step if you want to wire the same flow into your own pool.
+
 ## Choose a compatible chain pair
 
 | Chain pair | Parent certificate | Status |
@@ -30,7 +44,7 @@ In an isolated rehearsal, reject a changed Merkle sibling, duplicate `BINM` comm
 
 ## 1. Prepare regtest wallets and nodes
 
-Use the published Linux BIN release (`bind`, `binctl`, `binwallet`) and Pearl’s public V4 node at revision `adbfbbac351311859f7f662060f40ef6e57fe109` (`pearld`, `prlctl`, `oyster`). Put those tools on your PATH. Extract the [reference pool adapter](https://github.com/Bitplanet-L1/bitinference-miner/releases/download/v1.5.7-kit.1/pool-reference.tar.gz) into an empty directory and run the examples there. Check its SHA-256 against [the adapter checksum](https://github.com/Bitplanet-L1/bitinference-miner/releases/download/v1.5.7-kit.1/pool-reference.SHA256SUMS). The adapter needs Node.js 18 or later. You will also need `jq` and `openssl`. [Pearl V4 node and build instructions](https://github.com/pearl-research-labs/pearl/tree/adbfbbac351311859f7f662060f40ef6e57fe109)
+Use the published Linux BIN release (`bind`, `binctl`, `binwallet`) and Pearl’s public V4 node at revision `adbfbbac351311859f7f662060f40ef6e57fe109` (`pearld`, `prlctl`, `oyster`). Put those tools on your PATH. Extract the [reference pool adapter](https://github.com/Bitplanet-L1/bitinference-miner/releases/download/pool-reference-r2/pool-reference.tar.gz) into an empty directory and run the examples there. Check its SHA-256 against [the adapter checksum](https://github.com/Bitplanet-L1/bitinference-miner/releases/download/pool-reference-r2/pool-reference.SHA256SUMS). The adapter needs Node.js 18 or later (Ubuntu's `nodejs` package works). You will also need `jq` and `openssl`. [Pearl V4 node and build instructions](https://github.com/pearl-research-labs/pearl/tree/adbfbbac351311859f7f662060f40ef6e57fe109)
 
 ```bash
 umask 077
@@ -144,7 +158,7 @@ before crediting a V4 share.
 ## 3. Mine one V4 job
 
 Build the upstream Pearl FP8 miner dependencies on the controller and
-GPU host. Use one Hopper or Blackwell GPU with a CUDA 13-capable driver
+GPU host. On a machine without a GPU, `scripts/regtest-cpu/run.sh` runs this step with Pearl's CPU prover. Otherwise use one Hopper or Blackwell GPU with a CUDA 13-capable driver
 and the `libatomic` runtime. The worker uses a synthetic matrix workload.
 The controller builds the V4 certificate on the CPU after it gets the
 winning opening. [Pearl FP8 miner source](https://github.com/pearl-research-labs/pearl/tree/9785d90bd4d98a52b804d4438328bff6d6ebfc1d/miner)
