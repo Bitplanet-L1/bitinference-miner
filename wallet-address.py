@@ -109,7 +109,7 @@ def choose_passphrase(save_to=None):
             passphrase = source.readline().rstrip("\n")
     else:
         try:
-            tty = open("/dev/tty", "r+")
+            tty = open("/dev/tty", "r+") if sys.stdin.isatty() else None
         except OSError:
             tty = None
         if tty is None:
@@ -119,7 +119,8 @@ def choose_passphrase(save_to=None):
             if save_to is not None:
                 (save_to / "passphrase.txt").write_text(passphrase + "\n")
             print("No terminal found: generated a wallet passphrase and saved it to passphrase.txt "
-                  "in the wallet directory (mode 0600).", file=sys.stderr)
+                  "in the wallet directory (mode 0600). It sits beside the wallet, so move it offline "
+                  "with your recovery phrase.", file=sys.stderr)
         else:
             with tty:
                 passphrase = getpass.getpass("New BIN wallet passphrase: ")

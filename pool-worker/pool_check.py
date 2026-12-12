@@ -26,5 +26,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, TimeoutError, ConnectionError) as error:
+    except (OSError, ValueError, TimeoutError, ConnectionError, TypeError, KeyError, IndexError) as error:
         sys.exit(f"Could not reach the pool: {error}")

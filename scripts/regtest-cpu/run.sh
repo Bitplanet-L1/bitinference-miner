@@ -28,7 +28,7 @@ $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-rec
 mkdir -p "$work/run" "$work/dl"; cd "$work"
 export PATH="$work/tools/bin:$work/go/bin:$HOME/.cargo/bin:$PATH"
 
-step 'Download BIN release, reference pool and Pearl source (checksums verified)'
+step 'Download BIN release and reference pool (SHA-256 verified) and Pearl source (pinned commit)'
 (
   cd dl
   [[ -s $bin_archive ]] || curl -fsSLO "$kit/v1.5.7-kit.1/$bin_archive"
@@ -42,7 +42,7 @@ tar xzf "dl/$bin_archive" -C tools/bin ./bind ./binwallet ./binctl
 tar xzf dl/pool-reference.tar.gz -C pool
 [[ -d pearl/node ]] || tar xzf dl/pearl-src.tar.gz --strip-components=1 -C pearl
 
-if [[ ! -x tools/bin/pearld ]]; then
+if [[ ! -x tools/bin/pearld || ! -x tools/bin/prlctl || ! -x tools/bin/oyster || ! -x tools/bin/cpu-worker ]]; then
   step 'Install Go and Rust'
   [[ -x go/bin/go ]] || {
     gover=$(curl -fsSL 'https://go.dev/dl/?mode=json' | jq -r '.[0].version')
@@ -54,10 +54,11 @@ if [[ ! -x tools/bin/pearld ]]; then
   (
     cd pearl
     (make -C xmss CC=gcc CXX=g++ && go mod download) >"$work/run/go-prep.log" 2>&1 &
+    prep_pid=$!
     (cd zk-pow && cargo run --release --no-default-features --bin build_cache \
         src/v4/api/v4_cache.bin src/v2/circuit/v2_cache.bin src/v1/v1_cache.bin
      cd bindings/go && cargo build --release) >"$work/run/rust.log" 2>&1
-    wait
+    wait "$prep_pid" || { tail -20 "$work/run/go-prep.log" >&2; exit 1; }
     go build -tags xmss,zkpow -o "$work/tools/bin/pearld" ./node
     go build -tags xmss,zkpow -o "$work/tools/bin/prlctl" ./node/cmd/prlctl
     go build -tags xmss,zkpow -o "$work/tools/bin/oyster" ./wallet
@@ -66,7 +67,14 @@ if [[ ! -x tools/bin/pearld ]]; then
 fi
 
 step 'Start both regtest chains'
-run_dir="$work/run"; touch "$run_dir/empty.conf"
+run_dir="$work/run"
+# A rerun starts from fresh chains and wallets. Keep the old ones (and their passphrases) aside.
+if compgen -G "$run_dir/binwallet*" >/dev/null; then
+  old="$work/run.prev-$(date +%s)"; mkdir -p "$old"
+  for f in binwallet oyster bin-node pearl-node pool bin-logs pearl-logs; do [[ -e $run_dir/$f ]] && mv "$run_dir/$f" "$old/"; done
+  mv "$run_dir"/*.pass "$old/" 2>/dev/null || true
+fi
+touch "$run_dir/empty.conf"
 rpc_user=dual-probe
 pearl_pass=$(openssl rand -hex 24); bin_pass=$(openssl rand -hex 24)
 pids=()

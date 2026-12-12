@@ -17,7 +17,7 @@ cd bitinference-miner
 scripts/regtest-cpu/run.sh
 ```
 
-It takes about 10 minutes, nearly all of it compiling Pearl. It generates its own wallet passphrases and keeps them with the run files in `~/bin-regtest/run` (mode 0600). It ends with both payout amounts, both block hashes and a check that the two blocks carry the same proof. Nothing leaves the machine except the downloads (each checked against a published SHA-256).
+It takes about 10 minutes, nearly all of it compiling Pearl. It generates its own wallet passphrases and keeps them with the run files in `~/bin-regtest/run` (mode 0600). It ends with both payout amounts, both block hashes and a check that the two blocks carry the same proof. Nothing leaves the machine except the downloads: the BIN release and reference pool are checked against published SHA-256 sums, Pearl is fetched at its pinned commit, and Go and Rust come from their official sites.
 
 The sections below explain each step if you want to wire the same flow into your own pool.
 

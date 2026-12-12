@@ -89,8 +89,8 @@ if [[ "$mode" == mine || "$mode" == preflight ]]; then
 fi
 
 if [[ -n "$address" ]]; then
-  [[ "$mode" == mine && "$address" =~ ^bin1[pz][a-z0-9]{58}$ ]] ||
-    { printf '%s\n' 'Supply a mainnet BIN receiving address in mining mode.' >&2; exit 2; }
+  [[ ( "$mode" == mine || "$mode" == poolcheck ) && "$address" =~ ^bin1[pz][a-z0-9]{58}$ ]] ||
+    { printf '%s\n' 'Supply a mainnet BIN receiving address, in mining or --pool-check mode.' >&2; exit 2; }
 else
   missing=()
   for command in curl sha256sum tar python3 getconf flock; do
