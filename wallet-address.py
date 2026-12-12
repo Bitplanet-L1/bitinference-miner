@@ -102,16 +102,29 @@ def create_address(executable, directory, passphrase):
     return address
 
 
-def choose_passphrase():
+def choose_passphrase(save_to=None):
     descriptor = os.environ.get("BIN_WALLET_PASSPHRASE_FD")
     if descriptor is not None:
         with os.fdopen(int(descriptor)) as source:
             passphrase = source.readline().rstrip("\n")
     else:
-        with open("/dev/tty", "r+"):
-            passphrase = getpass.getpass("New BIN wallet passphrase: ")
-            if passphrase != getpass.getpass("Repeat the passphrase: "):
-                raise RuntimeError("The passphrases differ.")
+        try:
+            tty = open("/dev/tty", "r+")
+        except OSError:
+            tty = None
+        if tty is None:
+            # No terminal (an agent, CI or a script): generate a strong passphrase
+            # and keep it next to the wallet, readable only by you.
+            passphrase = secrets.token_urlsafe(32)
+            if save_to is not None:
+                (save_to / "passphrase.txt").write_text(passphrase + "\n")
+            print("No terminal found: generated a wallet passphrase and saved it to passphrase.txt "
+                  "in the wallet directory (mode 0600).", file=sys.stderr)
+        else:
+            with tty:
+                passphrase = getpass.getpass("New BIN wallet passphrase: ")
+                if passphrase != getpass.getpass("Repeat the passphrase: "):
+                    raise RuntimeError("The passphrases differ.")
     if len(passphrase.strip()) < 12:
         raise RuntimeError("Choose a passphrase of at least 12 characters.")
     return passphrase
@@ -134,7 +147,7 @@ def main():
             with tempfile.TemporaryDirectory(prefix="create-", dir=root) as temp:
                 staged = Path(temp) / "wallet"
                 staged.mkdir()
-                address = create_address(sys.argv[1], staged, choose_passphrase())
+                address = create_address(sys.argv[1], staged, choose_passphrase(staged))
                 staged.rename(wallet)
     print(address)
 

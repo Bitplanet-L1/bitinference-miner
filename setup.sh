@@ -16,18 +16,22 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<'EOF'
-Usage: ./setup.sh [--wallet-only | --preflight | --address BIN_ADDRESS] [--once]
+Usage: ./setup.sh [--wallet-only | --pool-check | --preflight | --address BIN_ADDRESS] [--once]
 
 Start one GPU worker on the Bitinference mainnet share preview. The preview
 verifies shares. Block submission and worker payouts are disabled.
 
 --wallet-only       Create or read your local wallet without Docker or a GPU.
+--pool-check        Create or read your wallet, then log in to the pool and receive
+                    one job. Needs no GPU or Docker.
 --preflight         Check the driver, GPU, Docker and the miner image.
 --address ADDRESS   Use an address from a wallet you already control.
 --once              Stop after the first accepted share.
 
-The first wallet setup prompts for a passphrase. For automation, pass a single
-line through an inherited descriptor specified by BIN_WALLET_PASSPHRASE_FD.
+The first wallet setup prompts for a passphrase. With no terminal (an agent or a
+script) it generates one and saves it next to the wallet, mode 0600. To choose your
+own, pass a single line through an inherited descriptor specified by
+BIN_WALLET_PASSPHRASE_FD.
 EOF
 }
 
@@ -38,6 +42,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --wallet-only) mode=wallet ;;
+    --pool-check) mode=poolcheck ;;
     --preflight) mode=preflight ;;
     --once) once+=(--once) ;;
     --address)
@@ -54,7 +59,7 @@ done
   printf '%s\n' 'Use a Linux x86-64 host (Ubuntu 24.04 or compatible glibc 2.39+).' >&2
   exit 1
 }
-if [[ "$mode" != wallet ]]; then
+if [[ "$mode" == mine || "$mode" == preflight ]]; then
   for command in nvidia-smi docker; do
     command -v "$command" >/dev/null || { printf 'Missing %s\n' "$command" >&2; exit 1; }
   done
@@ -87,9 +92,16 @@ if [[ -n "$address" ]]; then
   [[ "$mode" == mine && "$address" =~ ^bin1[pz][a-z0-9]{58}$ ]] ||
     { printf '%s\n' 'Supply a mainnet BIN receiving address in mining mode.' >&2; exit 2; }
 else
+  missing=()
   for command in curl sha256sum tar python3 getconf flock; do
-    command -v "$command" >/dev/null || { printf 'Missing %s\n' "$command" >&2; exit 1; }
+    command -v "$command" >/dev/null || missing+=("$command")
   done
+  if (( ${#missing[@]} )); then
+    printf 'Missing: %s\n' "${missing[*]}" >&2
+    printf '%s\n' 'On Ubuntu or Debian, install them with:' \
+      '  sudo apt-get update && sudo apt-get install -y curl ca-certificates python3 coreutils util-linux tar' >&2
+    exit 1
+  fi
   glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null || :)
   if [[ "$glibc" != 'glibc '* ]] || [[ $(printf '%s\n' 2.39 "${glibc#glibc }" | sort -V | head -1) != 2.39 ]]; then
     printf '%s\n' 'This release needs glibc 2.39 or newer (for example, Ubuntu 24.04).' >&2
@@ -128,6 +140,10 @@ else
     "$address" "$root/wallet/mainnet/wallet.db" "$root/wallet/recovery-phrase.txt"
   printf 'Copy the recovery phrase to an offline backup. Keep it and your passphrase private.\n'
   printf 'Explorer: https://explorer.bitinference.ai/address/%s\n' "$address"
+fi
+
+if [[ "$mode" == poolcheck ]]; then
+  python3 "$script_dir/pool-worker/pool_check.py" --address "$address"
 fi
 
 if [[ "$mode" == mine ]]; then
